@@ -14,25 +14,32 @@ const outputName = inputName.replace(/\.in$/, ".out");
 // anything, and neither occurs inside a multi-byte UTF-8 sequence, so
 // scanning raw bytes is exact. A line ends at LF and nowhere else, and the
 // flag resets at each new line.
-const answers = [];
-let fields = 1;
+const LF_BYTE = 10; // line feed: the only line terminator
+const QUOTE_BYTE = 34; // double-quote: toggles the in-quotes flag
+const COMMA_BYTE = 44; // comma: a field separator only outside quotes
+
+const fieldCountsPerLine = [];
+let currentFieldCount = 1;
 let inQuotes = false;
 
 for (let i = 0; i < input.length; i++) {
   const byte = input[i];
-  if (byte === 10) {
-    answers.push(fields);
-    fields = 1;
+  if (byte === LF_BYTE) {
+    fieldCountsPerLine.push(currentFieldCount);
+    currentFieldCount = 1;
     inQuotes = false;
-  } else if (byte === 34) {
-    if (inQuotes && input[i + 1] === 34) {
+  } else if (byte === QUOTE_BYTE) {
+    if (inQuotes && input[i + 1] === QUOTE_BYTE) {
       i++; // doubled quote inside quotes: literal, flag stays on
     } else {
       inQuotes = !inQuotes;
     }
-  } else if (byte === 44 && !inQuotes) {
-    fields++;
+  } else if (byte === COMMA_BYTE && !inQuotes) {
+    currentFieldCount++;
   }
 }
 
-writeFileSync(`${outputDir}/${outputName}`, answers.join("\n") + "\n");
+writeFileSync(
+  `${outputDir}/${outputName}`,
+  fieldCountsPerLine.join("\n") + "\n",
+);
